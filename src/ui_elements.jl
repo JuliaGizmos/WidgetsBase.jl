@@ -19,13 +19,23 @@ function TextField(value::String; kw...)
     TextField(Observable(value), Dict{Symbol, Any}(kw))
 end
 
-struct NumberInput <: AbstractWidget{Float64}
-    value::Observable{Float64}
+struct NumberInput{T <: Real} <: AbstractWidget{T}
+    value::Observable{T}
     attributes::Dict{Symbol, Any}
 end
 
-function NumberInput(value::Float64; kw...)
-    NumberInput(Observable(value), Dict{Symbol, Any}(kw))
+function numberinput_type(value::Real, attrs)
+    attr_type(key) = begin
+        attr = get(attrs, key, value)
+        typeof(attr isa Real ? attr : value)
+    end
+    return promote_type(typeof(value), attr_type(:step), attr_type(:min), attr_type(:max))
+end
+
+function NumberInput(value::Real; kw...)
+    attrs = Dict{Symbol, Any}(kw)
+    T = numberinput_type(value, attrs)
+    return NumberInput{T}(Observable(convert(T, value)), attrs)
 end
 
 struct Slider{T <: AbstractRange, ET} <: AbstractWidget{T}
